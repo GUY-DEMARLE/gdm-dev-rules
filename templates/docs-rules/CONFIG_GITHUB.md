@@ -50,7 +50,7 @@ Les variables d'environnement de l'app elle-même (clés Gemini, Stripe, `SUPABA
 | Qui | Quoi |
 |---|---|
 | Toi | Page d'accueil du repo → **About** → **Topics** : ajouter `gdm-managed`. Le robot de synchro de `gdm-dev-rules` équipe et tient l'app à jour. |
-| Le lead | Après le merge de la première PR du robot : `bash sync/proteger-repos.sh <app>` depuis `gdm-dev-rules`. Pose la règle `gdm-protection` : pas de push direct, PR avec 1 approbation, checks `PR Security - Secrets + SAST`, `PR Security - OSV Scanner` et `GDM Rules Guard` bloquants. |
+| Le lead | Après le merge de la première PR du robot : `bash sync/proteger-repos.sh <app>` depuis `gdm-dev-rules`. Pose la règle `gdm-protection` : pas de push direct, PR obligatoire sans approbation, checks `PR Security - Secrets + SAST`, `PR Security - OSV Scanner` et `GDM Rules Guard` bloquants. |
 
 Ne règle pas la protection des branches à la main dans **Settings → Branches** : la règle `gdm-protection` est la référence commune à toutes les apps, et le script la remet à jour. Nécessite le plan GitHub Team de l'organisation.
 

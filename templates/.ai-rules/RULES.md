@@ -87,8 +87,8 @@ Choisir chaque role volontairement :
 
 ### 1.3 Pas de push direct sur `main` / `staging`
 
-- Merge uniquement via PR, avec 1 approbation d'une autre personne que l'auteur de la derniere modification.
-- Protection posee par la regle commune `gdm-protection` (script `sync/proteger-repos.sh` de `gdm-dev-rules`, plan GitHub Team) : checks `PR Security - Secrets + SAST`, `PR Security - OSV Scanner` et `GDM Rules Guard` bloquants. Seules exceptions : le robot de synchro et, en urgence, le lead. Ne jamais proposer de contourner ou d'affaiblir cette regle.
+- Merge uniquement via PR. Pas d'approbation obligatoire : l'auteur merge sa propre PR une fois les checks verts.
+- Protection posee par la regle commune `gdm-protection` (script `sync/proteger-repos.sh` de `gdm-dev-rules`, plan GitHub Team) : checks `PR Security - Secrets + SAST`, `PR Security - OSV Scanner` et `GDM Rules Guard` bloquants. Seule exception : le robot de synchro, qui attend lui-meme des checks verts. Ne jamais proposer de contourner ou d'affaiblir ces checks.
 
 ### 1.4 Variables d'env dans la plateforme, jamais dans le repo
 

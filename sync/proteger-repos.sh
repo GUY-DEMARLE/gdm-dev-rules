@@ -13,15 +13,15 @@
 #
 # La règle s'applique à la branche par défaut et à main, staging, dev :
 #   - pas de push direct, pas de force push, pas de suppression de la branche ;
-#   - PR obligatoire avec 1 approbation ; la dernière modification doit être
-#     approuvée par quelqu'un d'autre que son auteur ; conversations résolues ;
+#   - PR obligatoire, sans approbation : l'auteur merge sa propre PR (petite
+#     équipe, on se fait confiance) ;
 #   - checks bloquants : Security OSS (secrets, SAST, dépendances) et
-#     GDM Rules Guard.
+#     GDM Rules Guard. Une PR aux checks rouges ne se merge pas.
 # Exceptions (via PR uniquement, tracées par GitHub sur chaque PR) :
-#   - le robot de synchro (GitHub App GDM_SYNC_APP_ID) : il merge ses PR sans
-#     approbation, après avoir lui-même attendu que les checks soient verts ;
-#   - si GDM_LEAD_BYPASS=1 : les admins du repo, pour merger sans approbation
-#     en urgence ou en l'absence de l'autre dev.
+#   - le robot de synchro (GitHub App GDM_SYNC_APP_ID) : il merge ses PR
+#     après avoir lui-même attendu que les checks soient verts ;
+#   - si GDM_LEAD_BYPASS=1 : les admins du repo, pour merger malgré un check
+#     rouge en urgence.
 
 set -euo pipefail
 
@@ -73,11 +73,11 @@ ruleset_json() {
     {
       "type": "pull_request",
       "parameters": {
-        "required_approving_review_count": 1,
-        "dismiss_stale_reviews_on_push": true,
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": false,
         "require_code_owner_review": false,
-        "require_last_push_approval": true,
-        "required_review_thread_resolution": true
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": false
       }
     },
     {
@@ -94,7 +94,7 @@ EOF
 
 if [ -z "$GDM_SYNC_APP_ID" ]; then
     echo "⚠ GDM_SYNC_APP_ID est vide dans sync/config.env : le robot ne sera pas en exception."
-    echo "  Ses PR attendront ton approbation au lieu de se merger seules."
+    echo "  Un check exigé absent ou rouge empêchera ses PR de se merger seules."
     echo ""
 fi
 

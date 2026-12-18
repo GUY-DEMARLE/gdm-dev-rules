@@ -16,8 +16,8 @@
 #     peuvent entrer en conflit avec l'existant ;
 #   - toutes les synchros suivantes, workflows compris → le robot attend que les
 #     checks soient verts puis merge lui-même (le lead a déjà relu le changement
-#     dans gdm-dev-rules). Il est en exception de la règle d'approbation
-#     gdm-protection posée par proteger-repos.sh ; un check en échec bloque.
+#     dans gdm-dev-rules). Il est en exception de la règle gdm-protection
+#     posée par proteger-repos.sh ; un check en échec l'arrête.
 
 set -euo pipefail
 
@@ -144,7 +144,7 @@ sync_repo() {
         if [ "$first_install" = 1 ]; then
             echo "**⚠ Première installation des règles GDM dans cette app : elle attend une validation humaine.** Vérifie qu'elle n'entre pas en conflit avec les workflows existants. Les synchros suivantes se mergeront automatiquement."
         else
-            echo "Le robot la merge lui-même dès que les checks sont verts (il est en exception de la règle d'approbation)."
+            echo "Le robot la merge lui-même dès que les checks sont verts."
         fi
         echo ""
         echo "### Fichiers modifiés"

@@ -71,8 +71,8 @@ merge_header() { # merge_header <template> <chemin dans l'app>
 }
 
 # Les premières versions du robot posaient un bloc gdm-dev-rules dans
-# CODEOWNERS. Abandonné : la relecture obligatoire (règle gdm-protection) et la
-# garde GDM Rules Guard font déjà le travail. On retire le bloc et on supprime
+# CODEOWNERS. Abandonné : la garde GDM Rules Guard bloque déjà toute
+# modification locale des fichiers gérés, et aucune relecture n'est exigée. On retire le bloc et on supprime
 # le fichier s'il ne contenait que lui ; le reste d'un CODEOWNERS est conservé.
 remove_codeowners_block() {
     local c dst kept

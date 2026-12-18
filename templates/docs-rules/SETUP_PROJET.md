@@ -260,27 +260,20 @@ Règles de branches recommandées :
 
 | Branche | Rôle | Merge autorisé | Règles minimales |
 |---|---|---|---|
-| `main` | Production | PR uniquement depuis `staging` | PR obligatoire, checks Security OSS, linear history, conversation résolue, pas de bypass |
-| `staging` | Recette / préprod | PR depuis `dev` ou hotfix | PR obligatoire, checks Security OSS, linear history, conversation résolue |
-| `dev` | Intégration | PR depuis `feature/*` ou `fix/*` | PR obligatoire, checks Security OSS + `GDM Rules Guard`, pas d'approbation obligatoire (pour que les PR du robot se mergent seules) |
+| `main` | Production | PR uniquement depuis `staging` | PR obligatoire sans approbation, checks Security OSS + `GDM Rules Guard` bloquants, pas de bypass |
+| `staging` | Recette / préprod | PR depuis `dev` ou hotfix | PR obligatoire sans approbation, checks Security OSS + `GDM Rules Guard` bloquants |
+| `dev` | Intégration | PR depuis `feature/*` ou `fix/*` | PR obligatoire sans approbation, checks Security OSS + `GDM Rules Guard` bloquants |
 | `feature/*`, `fix/*` | Travail courant | Push libre du dev | Pas de protection stricte |
 
-Options GitHub à activer sur `main` et `staging` :
+Pas d'approbation obligatoire : petite équipe, on se fait confiance. L'auteur merge sa propre PR dès que les checks sont verts ; ce sont les checks qui bloquent, pas une relecture.
 
-- **Require a pull request before merging**
+Options GitHub à activer sur `main`, `staging` et `dev` :
+
+- **Require a pull request before merging**, avec **0** approbation
 - **Require status checks to pass before merging**
-- **Require branches to be up to date before merging**
-- **Require conversation resolution before merging**
-- **Require linear history**
 - **Do not allow bypassing the above settings**
 
-Mode de merge GDM :
-
-- On merge uniquement avec **Rebase and merge**.
-- On désactive **Create a merge commit**.
-- On évite **Squash and merge** par défaut, sauf cas exceptionnel décidé en review.
-
-Pourquoi : avec `Require linear history` + rebase merge, l'historique reste lisible, sans gros commits de merge inutiles. Pour une petite équipe, c'est plus simple à relire, à bisecter et à auditer.
+Mode de merge GDM : garde **Create a merge commit** activé, les promotions `dev` → `staging` → `main` se font par merge commit. N'active pas **Require linear history** : elle bloquerait ces promotions.
 
 ---
 
@@ -397,9 +390,9 @@ Security OSS cherche les failles ; il ne lance pas les tests de l'app. Crée aus
 
 ## 7. Branch protection rules
 
-**Pourquoi** : empêcher tout push direct sur `main` et `staging`. Les modifications passent par PR, avec review et CI qui doivent valider avant merge.
+**Pourquoi** : empêcher tout push direct sur `main` et `staging`. Les modifications passent par PR, et les checks doivent être verts avant le merge.
 
-> **Méthode standard : ne règle rien à la main.** Le lead lance `bash sync/proteger-repos.sh <app>` depuis `gdm-dev-rules`, après le merge de la première PR du robot. Le script pose la règle commune `gdm-protection` (branche par défaut, `main`, `staging`, `dev`) : pas de push direct ni de force push, PR avec 1 approbation d'une autre personne que l'auteur de la dernière modification, conversations résolues, checks `PR Security - Secrets + SAST`, `PR Security - OSV Scanner` et `GDM Rules Guard` bloquants. Le robot de synchro y est en exception pour merger ses propres PR. Nécessite le plan GitHub Team (en plan Free, aucune protection n'est possible sur un repo privé).
+> **Méthode standard : ne règle rien à la main.** Le lead lance `bash sync/proteger-repos.sh <app>` depuis `gdm-dev-rules`, après le merge de la première PR du robot. Le script pose la règle commune `gdm-protection` (branche par défaut, `main`, `staging`, `dev`) : pas de push direct ni de force push, PR obligatoire sans approbation, checks `PR Security - Secrets + SAST`, `PR Security - OSV Scanner` et `GDM Rules Guard` bloquants. Le robot de synchro y est en exception pour merger ses propres PR. Nécessite le plan GitHub Team (en plan Free, aucune protection n'est possible sur un repo privé).
 >
 > La configuration manuelle ci-dessous reste comme référence, pour un repo hors du dispositif.
 
@@ -417,27 +410,22 @@ Security OSS cherche les failles ; il ne lance pas les tests de l'app. Crée aus
 Coche les options suivantes :
 
 - ✅ **Require a pull request before merging**
-  - Require approvals : `1`
-  - Dismiss stale pull request approvals when new commits are pushed
+  - Require approvals : `0` (pas d'approbation par un tiers)
 - ✅ **Require status checks to pass before merging**
-  - Require branches to be up to date before merging
   - Status checks Security OSS :
     - `PR Security - Secrets + SAST`
     - `PR Security - OSV Scanner`
   - Status check gdm-dev-rules : `GDM Rules Guard`
-- ✅ **Require conversation resolution before merging**
-- ✅ **Require linear history**
 - ✅ **Do not allow bypassing the above settings**
-- ✅ *(Idéal)* **Restrict who can push to matching branches**
 
-Dans **Settings → General → Pull Requests**, garde uniquement **Allow rebase merging** comme mode de merge standard. Désactive **Allow merge commits**. Désactive aussi **Allow squash merging**, sauf si le repo a une raison explicite de le garder.
+Dans **Settings → General → Pull Requests**, garde **Allow merge commits** activé : les promotions `dev` → `staging` → `main` se font par merge commit. Ne coche pas **Require linear history**.
 
 
 Bouton **Create** ou **Save changes**.
 
 ### Règle pour `staging`
 
-Même chose, branch name pattern : `staging`. Tu peux décocher "Require approvals" si l'équipe est petite (2 devs), mais garde au minimum le PR obligatoire + status checks requis. Exige les mêmes checks Security OSS (`PR Security - Secrets + SAST`, `PR Security - OSV Scanner`).
+Même chose, branch name pattern : `staging`, puis `dev` : PR obligatoire sans approbation, mêmes checks bloquants (`PR Security - Secrets + SAST`, `PR Security - OSV Scanner`, `GDM Rules Guard`).
 
 ### Test
 
