@@ -4,7 +4,7 @@
 
 Ce dépôt contient les règles que Claude Code, Codex et Cursor appliquent quand ils codent dans une app GDM, le pipeline de sécurité et le design system. Un robot les recopie automatiquement dans chaque app et les tient à jour.
 
-> **Prérequis : organisation GitHub en plan Team.** En plan Free, GitHub ne permet aucune protection de branche sur un repo privé : pas de relecture obligatoire, pas de contrôle bloquant, push direct possible sur `main`. Le robot de synchro fonctionne dans les deux cas, mais la protection des branches (`sync/proteger-repos.sh`) exige Team.
+> **Prérequis : organisation GitHub en plan Team.** En plan Free, GitHub ne permet aucune protection de branche sur un repo privé : pas de PR obligatoire, pas de contrôle bloquant, push direct possible sur `main`. Le robot de synchro fonctionne dans les deux cas, mais la protection des branches (`sync/proteger-repos.sh`) exige Team.
 
 ---
 
@@ -137,7 +137,7 @@ Sans rien faire, le robot équipe le repo **la nuit suivante**. Pour le faire to
 
 ### 5. Valider la PR d'installation (lead)
 
-Le robot ouvre une PR « chore(gdm-rules): synchro des règles GDM » vers `dev`, et demande la relecture du lead. C'est la seule PR du robot qui ne se merge pas toute seule : relis-la, approuve-la, merge-la.
+Le robot ouvre une PR « chore(gdm-rules): synchro des règles GDM » vers `dev`, et demande la relecture du lead. C'est la seule PR du robot qui ne se merge pas toute seule : relis-la, puis merge-la.
 
 ### 6. Remplir le contexte du projet
 
@@ -179,7 +179,7 @@ Depuis ce dépôt, avec le compte `gh` du lead :
 bash sync/proteger-repos.sh gdm-app-exemple
 ```
 
-Ça pose la règle `gdm-protection` : pas de push direct, PR approuvée par une autre personne, contrôles bloquants. Voir [Les protections](#les-protections).
+Ça pose la règle `gdm-protection` : pas de push direct, PR obligatoire sans approbation, contrôles bloquants. Voir [Les protections](#les-protections).
 
 ### 9. CI de tests
 
@@ -311,9 +311,7 @@ flowchart LR
     code --> pr["PR vers dev"]
     pr --> checks{"Contrôles<br/>bloquants"}
     checks -->|"❌"| code
-    checks -->|"✅"| review{"Relecture par<br/>l'autre dev"}
-    review -->|"changements demandés"| code
-    review -->|"approuvée"| dev["dev"]
+    checks -->|"✅"| dev["dev<br/>merge par l'auteur"]
     dev -->|"PR"| staging["staging<br/>recette"]
     staging -->|"PR"| main["main<br/>production"]
 ```
@@ -340,7 +338,7 @@ flowchart TB
         p2["🔍 Security OSS<br/>Gitleaks · Semgrep · OSV"]
         p3["🛡️ GDM Rules Guard<br/>règles non modifiées"]
         p3b["🧠 Revue IA Codex<br/>commentaires sur la PR"]
-        p4["👥 Relecture obligatoire<br/>règle gdm-protection"]
+        p4["🔒 Checks bloquants<br/>règle gdm-protection"]
     end
     subgraph apres["Après le merge"]
         p5["📅 Audit du lundi<br/>ZAP · Supabomb · npm/pip-audit · Trivy"]
@@ -371,13 +369,13 @@ Le dépôt doit aussi être autorisé dans l'appli GitHub **ChatGPT Codex Connec
 Posée par `sync/proteger-repos.sh` sur la branche par défaut, `main`, `staging` et `dev` de chaque app :
 
 - pas de push direct, pas de force push, pas de suppression de la branche ;
-- PR obligatoire, **approuvée par quelqu'un d'autre que l'auteur de la dernière modification**, conversations résolues ;
-- contrôles bloquants : `PR Security - Secrets + SAST`, `PR Security - OSV Scanner`, `GDM Rules Guard`.
+- PR obligatoire, **sans approbation** : l'auteur merge sa propre PR. Petite équipe, on se fait confiance ;
+- contrôles bloquants : `PR Security - Secrets + SAST`, `PR Security - OSV Scanner`, `GDM Rules Guard`. Une PR aux contrôles rouges ne se merge pas.
 
 **Exceptions**, via PR uniquement, et GitHub affiche sur la PR que la règle a été contournée :
 
 - **le robot de synchro**, pour merger ses PR après avoir lui-même attendu des contrôles verts ;
-- **le lead**, pour merger sa propre PR en urgence ou en l'absence de l'autre dev. Désactivable : `GDM_LEAD_BYPASS=0` dans `sync/config.env`, puis relancer le script.
+- **le lead**, seulement si `GDM_LEAD_BYPASS=1` dans `sync/config.env` (0 par défaut) : merger malgré un contrôle rouge, en urgence. Relancer le script après un changement.
 
 ### Quand tourne quoi
 

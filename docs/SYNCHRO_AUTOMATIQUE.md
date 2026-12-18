@@ -1,8 +1,8 @@
 # Synchro automatique et protection des apps
 
-Ce document explique comment `gdm-dev-rules` se propage tout seul dans toutes les apps GDM, comment chaque app est protégée (relecture obligatoire, contrôles bloquants), et comment mettre tout ça en place (une seule fois, ~30 minutes).
+Ce document explique comment `gdm-dev-rules` se propage tout seul dans toutes les apps GDM, comment chaque app est protégée (PR obligatoire, contrôles bloquants), et comment mettre tout ça en place (une seule fois, ~30 minutes).
 
-**Prérequis : l'organisation GitHub doit être en plan Team.** En plan Free, GitHub ne permet aucune protection de branche sur les repos privés : pas de relecture obligatoire, pas de contrôle bloquant, push direct possible sur `main`.
+**Prérequis : l'organisation GitHub doit être en plan Team.** En plan Free, GitHub ne permet aucune protection de branche sur les repos privés : pas de PR obligatoire, pas de contrôle bloquant, push direct possible sur `main`.
 
 ## En bref
 
@@ -17,7 +17,7 @@ PR « chore(gdm-rules): synchro des règles GDM » dans l'app
         │  vers dev (ou la branche par défaut si l'app n'a pas de dev)
         ▼
 Le robot attend que les checks soient verts, puis merge lui-même
-        │  (il est en exception de la règle d'approbation)
+        │  (il est en exception de la règle gdm-protection)
         │  sauf la toute première installation dans une app : validation du lead
         ▼
 Les devs font git pull → Claude, Codex et Cursor lisent les nouvelles règles
@@ -50,13 +50,13 @@ Si un `CLAUDE.md` ou `AGENTS.md` existant n'a pas de section `## Contexte du pro
 Posée par `sync/proteger-repos.sh` sur la branche par défaut, `main`, `staging` et `dev` :
 
 - **pas de push direct**, pas de force push, pas de suppression de la branche ;
-- **PR obligatoire avec 1 approbation**. La dernière modification doit être approuvée par quelqu'un d'autre que son auteur : le lead relit les PR de l'autre dev, l'autre dev relit celles du lead. Les conversations doivent être résolues ;
-- **checks bloquants** : `PR Security - Secrets + SAST`, `PR Security - OSV Scanner`, `GDM Rules Guard`.
+- **PR obligatoire, sans approbation** : l'auteur merge sa propre PR. Petite équipe, on se fait confiance ; la revue IA Codex commente, sans bloquer ;
+- **checks bloquants** : `PR Security - Secrets + SAST`, `PR Security - OSV Scanner`, `GDM Rules Guard`. Une PR aux checks rouges ne se merge pas.
 
 Exceptions, via PR uniquement, et GitHub affiche sur la PR que la règle a été contournée :
 
-- **le robot de synchro** merge ses PR sans approbation, après avoir lui-même attendu que les checks soient verts. Un check en échec l'arrête ;
-- **le lead** (rôle admin du repo) peut merger sa propre PR sans approbation, en urgence ou en l'absence de l'autre dev. Désactivable avec `GDM_LEAD_BYPASS=0` dans `sync/config.env`.
+- **le robot de synchro** merge ses PR après avoir lui-même attendu que les checks soient verts. Un check en échec l'arrête ;
+- **le lead** (rôle admin du repo), seulement si `GDM_LEAD_BYPASS=1` dans `sync/config.env` (0 par défaut) : merger malgré un check rouge, en urgence.
 
 ## Les verrous « seul le lead modifie les règles »
 
@@ -64,7 +64,7 @@ Exceptions, via PR uniquement, et GitHub affiche sur la PR que la règle a été
 2. **Dans chaque app, la CI « GDM Rules Guard »** compare les fichiers gérés à leurs empreintes. Une modification locale, par un dev ou par son IA, fait échouer la PR, et ce check est bloquant.
 3. **Le robot répare** : même si une modification passe, la synchro suivante, au plus tard la nuit d'après, remet l'original.
 
-> Pas de `CODEOWNERS` : avec la relecture obligatoire par l'autre dev (règle `gdm-protection`) et la garde, il ne ferait que doubler les notifications. Les premières versions du robot en posaient un ; il le retire désormais. À réintroduire si l'équipe grandit et qu'une PR peut être approuvée sans le lead.
+> Pas de `CODEOWNERS` : la garde bloque déjà toute modification locale des fichiers gérés, et aucune relecture n'est exigée. Les premières versions du robot en posaient un ; il le retire désormais. À réintroduire, avec une approbation obligatoire, si l'équipe grandit.
 
 ---
 
@@ -111,7 +111,7 @@ On utilise un **environnement** GitHub réservé à `main` : un workflow lancé 
 ```bash
 GDM_LEAD="@naboucaya-guydemarle"   # déjà rempli
 GDM_SYNC_APP_ID="123456"           # l'App ID de l'étape 1 (pas un secret)
-GDM_LEAD_BYPASS=1                  # 1 = le lead peut merger sa PR seul en urgence
+GDM_LEAD_BYPASS=0                  # 1 = le lead peut merger malgré un check rouge, en urgence
 ```
 
 ### 5. Protéger gdm-dev-rules
@@ -129,7 +129,7 @@ Sur chaque repo d'app : page d'accueil du repo → roue dentée à côté de **A
 
 1. `gdm-dev-rules` → **Actions** → **Synchro des apps** → **Run workflow**, coche **Simulation**. Le résumé liste, pour chaque app, ce qui changerait.
 2. Si c'est bon, relance sans la simulation.
-3. La première PR de chaque app (installation) attend ta validation : vérifie qu'elle n'entre pas en conflit avec les workflows existants, approuve-la et merge-la.
+3. La première PR de chaque app (installation) attend ta validation : vérifie qu'elle n'entre pas en conflit avec les workflows existants, puis merge-la.
 
 ### 8. Poser la protection dans toutes les apps
 
